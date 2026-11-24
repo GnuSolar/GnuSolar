@@ -10,7 +10,8 @@ needed in another project is not made from here; it is written into `../Harness/
 
 ## This project
 
-- Owns: the program and its file format.
+- Owns: the program and its file format; the country specifics in `data/<country code>/` (`data/ch` for
+  Switzerland): grid operators, subsidies, municipalities and the like. They do not get a project of their own.
 - Reads, never edits: ModbusSpec's vocabulary and device kinds; OpenSolarPanelDatabase and
   OpenSolarInverterDatabase for panel and inverter data.
 
