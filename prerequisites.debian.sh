@@ -2,6 +2,8 @@
 
 apt-get install python3
 apt-get install pyqt5-dev-tools
+apt-get install python3-gi gir1.2-secret-1
+apt-get install chromium-driver
 pip3 install PyQt5
 pip3 install requests
 pip3 install selenium

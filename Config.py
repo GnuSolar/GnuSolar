@@ -14,6 +14,7 @@ from PyQt5.QtCore import *
 from PyQt5.QtGui import *
 
 from Ui.Preferences import *
+from gui.logins import LoginTab
 
 # The folders of a project folder where GnuSolar puts the documents it creates.
 # Every installer names them their own way (Preferences, tab "Ordner"):
@@ -166,7 +167,12 @@ class Config():
         self.ui = Ui_Preferences()
         self.ui.setupUi(self.window)
         
-        self.ui.buttonBox.button(QtWidgets.QDialogButtonBox.Ok).clicked.connect(self.configAccepted)
+        self.ui.logins = LoginTab()
+        self.ui.tabWidget.addTab(self.ui.logins, "Logins")
+        # Keep the dialog open if the keyring cannot save an edit.
+        self.ui.buttonBox.accepted.disconnect(self.window.accept)
+        self.ui.buttonBox.accepted.connect(self.configAccepted)
+        self.window.finished.connect(self.closePreferences)
         self.ui.projectRoot.setText(self.projectRoot)
         self.ui.templatePath.setText(self.templatePath)
         self.ui.nextQuoteNumber.setText(str(self.nextQuoteNumber))
@@ -210,6 +216,9 @@ class Config():
             self.ui.installer_signature.setText(fileName)
 
     def configAccepted(self):
+        if not self.ui.logins.save():
+            self.ui.tabWidget.setCurrentWidget(self.ui.logins)
+            return
         self.projectRoot = self.ui.projectRoot.text()
         self.templatePath = self.ui.templatePath.text()
         self.nextQuoteNumber = int(self.ui.nextQuoteNumber.text())
@@ -247,10 +256,13 @@ class Config():
         if refused:
             QMessageBox.warning(None, "Ordnername nicht übernommen", "\n\n".join(refused))
         
+        self.write()
+        self.window.accept()
+
+    def closePreferences(self):
+        self.window.deleteLater()
         del self.ui
         del self.window
-
-        self.write()
 
     def getNextInvoiceName(self):
         today = date.today()
