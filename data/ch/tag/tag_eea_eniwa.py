@@ -1,217 +1,101 @@
-self.fillpdf_data = {
-# Header
-#    'Eingang Gesuch' : 'Eingang Gesuch',
-#    'SAP' : 'SAP',
+"""Open Eniwa's portal and submit only its sign-in form."""
 
-    'Name' : model.contacts.owner.lastName,          # Eigentümer
-    'Vorname' : model.contacts.owner.firstName,
-    'Strasse' : model.contacts.owner.street,
-    'Nr' : model.contacts.owner.streetNumber,
-    'PLZ' : model.contacts.owner.zip,
-    'Ort' : model.contacts.owner.city,
-    'Tel' : model.contacts.owner.phone,
-    'EMail' : model.contacts.owner.email,
-    'Strasse2' : model.building.street,            # Standort
-    'Nr2' : model.building.streetNumber,
-    'PLZ_2' : model.building.zip,
-    'Ort_2' : model.building.city,
+import shutil
+from urllib.parse import urlsplit
 
-# Produzent, Betriebsinhaber
-#    'Firma 1' : 'Firma 1',
-    'Telefon Firma 1' : model.contacts.owner.phone,
-    'N/VN Firma 1' : model.contacts.owner.lastName + " " + model.contacts.owner.firstName,
-#    'Mobile Firma 1' : 'Mobile Firma 1',
-    ' Firma 1' : model.contacts.owner.street + " " + model.contacts.owner.streetNumber,
-#    'Postfach' : 'Postfach',
-#    'Fax Firma 1' : 'Fax Firma 1',
-    'PLZ/Ort Firma 1' : model.building.zip + " " + model.building.city,
-    'Mail Firma 1' : model.contacts.owner.email,
+from PyQt5 import QtCore, QtGui, QtWidgets
 
-# Auszahlung Förderung
-#    'Kontoinhaber' : 'Kontoinhaber',
-#    'Name Bank' : 'Name Bank',
-#    'Filiale' : 'Filiale',
-#    'Post/Bank-Kt' : 'Post/Bank-Kt',
-#    'Clearing Nr' : 'Clearing Nr',
-#    'IBAN' : 'IBAN',
+url = "https://meldewesen.eniwa.ch/p"
 
-# Anlagestandort
-#    'EFH' : True,
-#    'MFH' : True,
-#    'GewerbeIndustrie' : True,
-#    'Landwirtschaft' : True,
-#    'Freifläche' : True,
-    'Altbau' : True,
-#    'Neubau' : True,
-    ' P2' : model.building.street + " " + model.building.streetNumber,
-#    ' P2' : ' P2',
-    'PLZ/Ort P2' : model.building.zip + " " + model.building.city,
-    'Koordinaten 1' : model.building.swissGridX,
-    'Koordinaten 2' : model.building.swissGridY,
 
-# Ausführendes Unternehmen AC-Seite
-#    'Firma 3' : 'Firma 3',
-#    'Telefon 3' : 'Telefon 3',
-#    ' ESTI' : ' ESTI',
-#    'Sachbearbeiter 3' : 'Sachbearbeiter 3',
-#    'SB Mobil 3' : 'SB Mobil 3',
-#    ' 3' : ' 3',
-#    'Postfach 3' : 'Postfach 3',
-#    'Fax 3' : 'Fax 3',
-#    'PLZ/Ort P3' : 'PLZ/Ort P3',
-#    'E-Mail P3' : 'E-Mail P3',
-#    'Inbetriebnahme' : 'Inbetriebnahme',
+def openTag(model):
+    # The project button uses saved credentials. Preferences passes its edits
+    # directly to login(), so they can also be tried before saving.
+    from gui.logins import LoginStore
+    try:
+        username, password = LoginStore().read("eniwa")
+    except Exception:
+        username, password = "", ""
+    return login(username, password)
 
-# Ausführende Unternehmen DC-Seite
-#    'Gleiches Unternehmen wie Punkt 3 ACSeite' : True,
-#    '1' : '1',
 
-# Anlageart/Primärenergieträger
-#    'Neuanlage' : True,
-#    'Erweiterung' : True,
-#    'Anlageersatz' : True,
-#    'Teilersatz von' : True,
-#    'Teilersatz' : 'Teilersatz',
-#    'PVA' : True,
-#    'Integriert' : True,
-#    'Angebaut' : True,
-#    'Freistehend' : True,
-#    'WKKBHKW' : True,
-#    'Erdgas' : True,
-#    'Biomasse' : True,
-#    'Biomasse 2' : True,
-#    'Biomasse 3' : 'Biomasse 3',
-#    'Wärmegeführt' : True,
-#    'Stromgeführt' : True,
-#    'WKW' : True,
-#    'Laufkraft' : True,
-#    'Speicherkraft' : True,
-#    'Wasserwirbelkraft' : True,
-#    'Wind' : True,
-#    'Typ 2' : 'Typ 2',
-#    'Kästli vor Typ 3' : True,
-#    'Vor Typ 3' : 'Vor Typ 3',
-#    'Typ 3' : 'Typ 3',
-#    'Permanente Einspeisung' : True,
-#    'Einspeisung mit Zwischenspeicherung  zB Akku' : True,
-#    'Notstromanlage' : True,
+def login(username, password):
+    if not username or not password:
+        if not QtGui.QDesktopServices.openUrl(QtCore.QUrl(url)):
+            return "Bitte das Portal im Browser öffnen:\n" + url
+        return
 
-# Anlagespezifikation
-#    'Zusammenstellung beiliegend' : True,
-#    'Hersteller' : 'Hersteller',
-#    'Typ' : 'Typ',
-#    'Nennleistung' : 'Nennleistung',
-#    ' Leistung' : ' Leistung',
-#    'Spannung' : 'Spannung',
-#    'VDE 1' : True,
-#    'Hersteller 3' : 'Hersteller 3',
-#    'Typ 3' : 'Typ 3',
-#    'Nennleistung 3' : 'Nennleistung 3',
-#    ' Leistung 3' : ' Leistung 3',
-#    'Spannung 3' : 'Spannung 3',
-#    'VDE 3' : True,
-#    'BDEW 3' : True,
-#    'VDEARN 3' : True,
-#    'Planvorlage ESTI eingereicht Anschlussleistung 30kVA Gesamtanlagengrösse am Anschlusspunkt' : True,
+    app = QtWidgets.QApplication.instance()
+    if app.findChild(QtCore.QObject, "eniwaLogin"):
+        return "Die Anmeldung bei Eniwa läuft bereits."
+    job = _Login(app)
+    job.setObjectName("eniwaLogin")
+    QtCore.QThreadPool.globalInstance().start(lambda: job.run(username, password))
 
-# 5.2 Technische Anagen PVA
-#    'Zusammenstellung beiliegend_2' : True,
-#    '2 1' : '2 1',
-#    '2 1' : '2 1',
-#    '2 1' : '2 1',
-#    '2 1' : '2 1',
-#    '2 1' : '2 1',
-#    '2 1' : '2 1',
-#    '2 2' : '2 2',
-#    '2 2' : '2 2',
-#    '2 2' : '2 2',
-#    '2 2' : '2 2',
-#    '2 2' : '2 2',
-#    '2 2' : '2 2',
-#    '2 3' : '2 3',
-#    '2 3' : '2 3',
-#    '2 3' : '2 3',
-#    '2 3' : '2 3',
 
-# 5.3 Technische Angaben Transformierung
-#    'Zusammenstellung beiliegend_3' : True,
-#    '3 1' : '3 1',
-#    '3 1' : '3 1',
-#    '3 1' : '3 1',
-#    '3 1' : '3 1',
-#    '3 1' : '3 1',
-#    '3 1' : '3 1',
-#    'BDEW 1' : True,
-#    'VDEARN 1' : True,
-#    'Hersteller 2' : 'Hersteller 2',
-#    'Typ 2 5' : 'Typ 2 5',
-#    'Nennleistung 2' : 'Nennleistung 2',
-#    ' Leistung 2' : ' Leistung 2',
-#    'Spannung 2' : 'Spannung 2',
-#    'VDE 2' : True,
-#    'BDEW 2' : True,
-#    'VDEARN 2' : True,
-#    'Ja' : True,
-#    'Geplante Einstellung auf beiliegendem Datenblatt ersichtlich' : True,
-#    'Anlageleistung' : 'Anlageleistung',
-#    'Verdrosselungsfrequenz' : 'Verdrosselungsfrequenz',
+def _browser():
+    from selenium import webdriver
+    from selenium.webdriver.chrome.service import Service
 
-# 6 Netzanschluss
-#    'Ja_2' : True,
-#    'Nein' : True,
-#    'überstr' : 'überstr',
-#    'Ja_3' : True,
-#    'Nein_2' : True,
-#    'Montageort 1' : 'Montageort 1',
-#    'Ja_4' : True,
-#    'Nein_3' : True,
-#    'Montageort 2' : 'Montageort 2',
+    options = webdriver.ChromeOptions()
+    # Leave the window with the installer for any second factor and the EEA.
+    options.add_experimental_option("detach", True)
+    options.add_argument("--incognito")
+    return webdriver.Chrome(service=Service(shutil.which("chromedriver")), options=options)
 
-# 7 Messung/Vergütung
-#    'Keine separate Messung für EEA' : True,
-#    'Separate Messung für EEA' : True,
-#    'Zusätzliche Messung für neue EEA' : True,
-#    'Gemeinsame Messung mit bestehender EEA' : True,
-#    'ZEV Zusammenschluss zum Eigenverbrauch' : True,
-#    'KEV' : True,
-#    'Anmeldedatum 1' : 'Anmeldedatum 1',
-#    ' 1' : ' 1',
-#    'Anlagename 1' : 'Anlagename 1',
-#    'EIV' : True,
-#    'Anmeldedatum 2' : 'Anmeldedatum 2',
-#    ' 2' : ' 2',
-#    'Anlagename 2' : 'Anlagename 2',
-#    'Kanton SO' : True,
-#    'Anmeldedatum 3' : 'Anmeldedatum 3',
-#    ' 3' : ' 3',
-#    'Anlagename 3' : 'Anlagename 3',
-#    'Weitere' : True,
-#    'Beschreibung' : 'Beschreibung',
 
-# 8 Beglaubigung der Anlage
-#    'Ja_5' : True,
-#    'Nein_4' : True,
+def _signIn(browser, username, password):
+    from selenium.webdriver.common.by import By
+    from selenium.webdriver.support import expected_conditions as conditions
+    from selenium.webdriver.support.ui import WebDriverWait
 
-# 9 Beilagen
-#    'Prinzip Schema der Anlage' : True,
-#    'Situationsplan' : True,
-#    'Inbetriebnahme Datum' : 'Inbetriebnahme Datum',
-#    'Ort/Datum' : 'Ort/Datum',
-#    'Stempel/Unterschrift_es_:signer:signature' : 'Stempel/Unterschrift_es_:signer:signature',
+    browser.set_page_load_timeout(30)
+    browser.get(url)
+    wait = WebDriverWait(browser, 15)
+    user = wait.until(conditions.visibility_of_element_located((By.ID, "username")))
+    form = user.find_element(By.XPATH, "./ancestor::form[1]")
+    secret = form.find_element(By.CSS_SELECTOR, "input#password[type=password]")
+    submit = form.find_element(By.CSS_SELECTOR, "button[name=login][type=submit]")
 
-# B Entscheid
-#    'Anlage mit Massnahmen bewilligt' : True,
-#    'Anlage bewilligt' : True,
-#    'B Kästchen' : 'B Kästchen',
-#    'Ort/Datum 2' : 'Ort/Datum 2',
-#    'Stempel/Unterschrift 2_es_:signer:signature' : 'Stempel/Unterschrift 2_es_:signer:signature',
-#    'Schutzmassnahmen gemäss Beilage' : True,
-#    'Lastgangzählung mit automatischer Auslesung' : True,
-#    'Abnahmeprüfung für Inbetriebnahme durch Eniwa' : True,
-#    'Kontrollmessung nach DACHCZ notwendig' : True,
-#    'Betriebsvereinbarung notwendig' : True,
-#    'Netzverstärkung notwendig' : True,
-#    'Früheste Inbetriebnahme' : 'Früheste Inbetriebnahme',
-#    'B Kästchen leer' : True
-    '' : ''
-}
+    # Never type credentials on a redirected site or into a different form.
+    for target in (browser.current_url, form.get_attribute("action")):
+        if urlsplit(target)[:3] != urlsplit(url)[:3]:
+            raise ValueError("Unexpected Eniwa login destination")
+    if form.get_attribute("method").lower() != "post":
+        raise ValueError("Unexpected Eniwa login method")
+    user.clear()
+    user.send_keys(username)
+    secret.clear()
+    secret.send_keys(password)
+    wait.until(conditions.element_to_be_clickable(submit)).click()
+
+
+class _Login(QtCore.QObject):
+    finished = QtCore.pyqtSignal(str)
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.finished.connect(self.done)
+
+    def run(self, username, password):
+        # Browser startup and page loading must not block the Qt event loop.
+        try:
+            browser = _browser()
+        except Exception:
+            self.finished.emit("Chrome/Chromium konnte nicht gestartet werden. "
+                               "Bitte Selenium und ChromeDriver prüfen.\n" + url)
+            return
+        try:
+            _signIn(browser, username, password)
+        except Exception:
+            # Never retry a submission or include driver errors in user logs.
+            self.finished.emit("Bitte die Anmeldung im Browser abschliessen.\n" + url)
+        else:
+            self.finished.emit("")
+
+    @QtCore.pyqtSlot(str)
+    def done(self, message):
+        self.deleteLater()
+        if message:
+            QtWidgets.QMessageBox.warning(QtWidgets.QApplication.activeWindow(),
+                                          "Eniwa Meldewesen", message)

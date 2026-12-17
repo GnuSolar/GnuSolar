@@ -602,32 +602,42 @@ class PowerCompanyPage(Page):
         ui = self.ui
         ui.createMundpp.clicked.connect(self.action_createMundpp)
         ui.createTag.clicked.connect(self.action_createTag)
-        ui.composeTagEmail.clicked.connect(self.action_composeTagEmail)
+        form = self.obj.getTagForm()
+        if form and form["handler"] == "browser_form":
+            ui.createTag.setText("Anschlussgesuch im Portal öffnen")
+            ui.composeTagEmail.hide()
+            # Let the empty row below M+PP take the extra height.
+            ui.gridLayout_7.setRowStretch(3, 1)
+            ui.createTag.setToolTip(
+                "Nach dem Einreichen unter «Fortschritt» auf «Anschlussgesuch verschickt» klicken.")
+        else:
+            ui.composeTagEmail.clicked.connect(self.action_composeTagEmail)
 
     # Erzeuge Anschlussgesuch
     def action_createTag(self):
         global config
 
-        projectDir = self.project.getProjectDir()
-        if not projectDir:
-            return
-        
-        # assemble the path
-        today = date.today()
+        # Resolve the form once at click time. The master data may have
+        # changed since the page was opened.
         form = self.obj.getTagForm()
-        ext = os.path.splitext(form["file"])[1] if form else ".pdf"
-        tagName = "%04d-%02d-%02d_tag_fill%s" % (today.year, today.month, today.day, ext)
+        tagPath = None
+        if form and form["handler"] != "browser_form":
+            projectDir = self.project.getProjectDir()
+            if not projectDir:
+                return
+            ext = os.path.splitext(form["file"])[1]
+            tagName = date.today().isoformat() + "_tag_fill" + ext
+            tagDir = config.getFolderPath(projectDir, "gridOperator")
+            os.makedirs(tagDir, exist_ok=True)
+            tagPath = os.path.join(tagDir, tagName)
 
-        tagDir = config.getFolderPath(projectDir, "gridOperator")
-        tagPath = tagDir + os.sep + tagName
-        if not os.path.isdir(tagDir):
-            os.makedirs(tagDir)
-        
-        ret = self.obj.createTag(self.project, tagPath)
-        if isinstance(ret, str):
-            QtWidgets.QMessageBox.information(None, 'Error Creating TAG', ret)
+        result = self.obj.createTag(self.project, tagPath, form=form)
+        if isinstance(result, str):
+            QtWidgets.QMessageBox.information(None, 'Error Creating TAG', result)
             return
-            
+        if tagPath is None:
+            return
+
         openFolderIfExists(tagPath)
         now = date.today()
         self.project.progress.tagSent = now.isoformat()

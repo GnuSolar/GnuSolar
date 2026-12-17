@@ -6,6 +6,7 @@
 from model.ModelNode import ModelNode
 import json
 import sqlite3
+import runpy
 import os
 
 import fillpdf
@@ -75,33 +76,47 @@ class PowerCompany(ModelNode):
         return contact
 
     def getTagForm(self):
-        if not self.fkFormTag:
-            return None
-
+        # A saved project can still refer to a paper form after the
+        # operator has switched to an online portal.
         con = sqlite3.connect(Config.getMasterDbPath())
         con.row_factory = sqlite3.Row
-        cur = con.cursor()
-        sql = "SELECT * FROM form WHERE id=?"
-        res = cur.execute(sql, [self.fkFormTag])
-        return res.fetchone()
+        try:
+            portal = con.execute("""
+                SELECT form.* FROM form
+                JOIN power_company ON power_company.fk_form_tag = form.id
+                WHERE power_company.id = ? AND form.type = 'ch_tag' AND form.handler = 'browser_form'
+            """, (self.id,)).fetchone()
+            return portal or con.execute(
+                "SELECT * FROM form WHERE id = ? AND type = 'ch_tag'", (self.fkFormTag,)).fetchone()
+        finally:
+            con.close()
 
-    def createTag(self, model, tagPath):
+    # Browser forms open the portal in their own script.
+    # File forms write to tagPath. Both return a string on error.
+    def createTag(self, model, tagPath=None, form=None):
         global config
-        
-        # get the FormTag
-        if not self.fkFormTag:
-            return "No fkFormTag powerCompany.id=" + str(self.id)
-            
-        db_row = self.getTagForm()
+
+        db_row = form if form is not None else self.getTagForm()
         if not db_row:
+            if not self.fkFormTag:
+                return "No fkFormTag powerCompany.id=" + str(self.id)
             return "Form not found id=" + str(self.fkFormTag)
-        
-        form_type = db_row["type"]
+
         form_handler = db_row["handler"]
         form_file = Config.getDataPath() + os.sep + db_row["file"]
         if not os.path.exists(form_file):
             return "File not found: '" + form_file + "'"
         
+        if form_handler not in ("browser_form", "xlsx_replace", "pdf_replace"):
+            return "Unknown TAG handler: " + str(form_handler)
+
+        if form_handler == "browser_form":
+            script = runpy.run_path(form_file)
+            return script["openTag"](model)
+
+        if not tagPath:
+            return "Missing TAG output path"
+
         var_file = os.path.splitext(form_file)[0]+'.py'
         if not os.path.exists(var_file):
             return "File not found: '" + var_file + "'"
@@ -135,6 +150,11 @@ class PowerCompany(ModelNode):
             del self.fillxlsx_signature
         else:
             exec(s)
+            if not hasattr(self, "fillpdf_data"):
+                del self.turnOnIso
+                del self.todayIso
+                return ("Das TAG-Skript passt nicht zum PDF-Formular. "
+                        "Bitte GnuSolar und die Stammdaten aktualisieren: " + var_file)
             fillpdf.single_form_fill(form_file, self.fillpdf_data, tagPath)
             del self.fillpdf_data
 
